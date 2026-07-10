@@ -206,6 +206,25 @@ function academic_year(): string
     return $year . '-' . ($year + 1);
 }
 
+function academic_years(int $startYear = 2022, ?string $selectedYear = null): array
+{
+    $currentYear = (int) date('Y');
+    $years = [];
+
+    for ($year = $startYear; $year <= $currentYear; $year++) {
+        $academicYear = $year . '-' . ($year + 1);
+        $years[$academicYear] = $academicYear;
+    }
+
+    $selectedYear = trim((string) $selectedYear);
+    if ($selectedYear !== '' && preg_match('/^\d{4}-\d{4}$/', $selectedYear)) {
+        $years[$selectedYear] = $selectedYear;
+    }
+
+    ksort($years, SORT_STRING);
+    return array_values($years);
+}
+
 function previous_academic_year(?string $academicYear = null): string
 {
     $academicYear = trim((string) ($academicYear ?? academic_year()));

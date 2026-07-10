@@ -150,8 +150,6 @@ final class RapportFinancier extends BaseModel
     private function promotionsSql(array $filters): array
     {
         [$where, $params] = $this->buildInscriptionWhere($filters);
-        $params['seuilRatioSolvable'] = $this->thresholdRatio($filters);
-        $params['seuilRatioInsolvable'] = $this->thresholdRatio($filters);
 
         return [
             "SELECT
@@ -159,8 +157,8 @@ final class RapportFinancier extends BaseModel
                 base.promotion,
                 base.filiere,
                 COUNT(*) AS totalEtudiants,
-                SUM(CASE WHEN base.totalAttendu > 0 AND base.montantPaye >= (base.totalAttendu * :seuilRatioSolvable) THEN 1 ELSE 0 END) AS totalSolvables,
-                SUM(CASE WHEN NOT (base.totalAttendu > 0 AND base.montantPaye >= (base.totalAttendu * :seuilRatioInsolvable)) THEN 1 ELSE 0 END) AS totalInsolvables,
+                SUM(CASE WHEN base.totalAttendu > 0 AND base.solde <= 0 THEN 1 ELSE 0 END) AS totalSolvables,
+                SUM(CASE WHEN base.totalAttendu <= 0 OR base.solde > 0 THEN 1 ELSE 0 END) AS totalInsolvables,
                 COALESCE(SUM(base.totalAttendu), 0) AS totalAttendu,
                 COALESCE(SUM(base.montantPaye), 0) AS montantPaye,
                 COALESCE(SUM(base.solde), 0) AS solde
@@ -173,15 +171,19 @@ final class RapportFinancier extends BaseModel
     private function solvencySql(array $filters, string $status): array
     {
         [$where, $params] = $this->buildInscriptionWhere($filters);
-        $params['seuilRatio'] = $this->thresholdRatio($filters);
-        $operator = $status === 'solvable'
-            ? 'base.totalAttendu > 0 AND base.montantPaye >= (base.totalAttendu * :seuilRatio)'
-            : 'NOT (base.totalAttendu > 0 AND base.montantPaye >= (base.totalAttendu * :seuilRatio))';
+        $hasThreshold = ($filters['seuilMontant'] ?? '') !== '';
+        $outerWhere = '';
+        if ($hasThreshold) {
+            $params['seuilMontant'] = (float) $filters['seuilMontant'];
+            $outerWhere = $status === 'solvable'
+                ? 'WHERE base.solde <= :seuilMontant'
+                : 'WHERE base.solde > :seuilMontant';
+        }
 
         return [
             "SELECT *
              FROM (" . $this->inscriptionFinanceSql($where) . ") base
-             WHERE {$operator}",
+             {$outerWhere}",
             $params,
         ];
     }
@@ -233,6 +235,10 @@ final class RapportFinancier extends BaseModel
             $where[] = 'pr.idPromotion = :idPromotion';
             $params['idPromotion'] = (int) $filters['idPromotion'];
         }
+        if (!empty($filters['idFiliere'])) {
+            $where[] = 'fil.idFiliere = :idFiliere';
+            $params['idFiliere'] = (int) $filters['idFiliere'];
+        }
         $search = trim((string) ($filters['q'] ?? ''));
         if ($search !== '') {
             $where[] = '(e.matricule LIKE :q OR e.nom LIKE :q OR e.postnom LIKE :q OR e.prenom LIKE :q OR pr.nom LIKE :q OR fil.noms LIKE :q)';
@@ -275,11 +281,4 @@ final class RapportFinancier extends BaseModel
         return ['WHERE ' . implode(' AND ', $where), $params];
     }
 
-    private function thresholdRatio(array $filters): float
-    {
-        $threshold = (float) ($filters['seuilPaiement'] ?? 100);
-        $threshold = max(0, min(100, $threshold));
-
-        return $threshold / 100;
-    }
 }

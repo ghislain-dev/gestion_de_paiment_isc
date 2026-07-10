@@ -1,4 +1,11 @@
 document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-nonnegative-decimal]').forEach((input) => {
+        input.addEventListener('keydown', (event) => {
+            if (['e', 'E', '+', '-'].includes(event.key)) {
+                event.preventDefault();
+            }
+        });
+    });
     const sidebar = document.getElementById('sidebar');
     const sidebarBackdrop = document.getElementById('sidebarBackdrop');
     const toggle = document.getElementById('sidebarToggle');

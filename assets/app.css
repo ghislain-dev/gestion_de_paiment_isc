@@ -576,6 +576,42 @@ body.sidebar-open {
     color: var(--primary-content);
 }
 
+.report-filter-form .form-control,
+.report-filter-form .form-select {
+    background-color: #fff;
+}
+
+.btn-report-filter {
+    background: #0f766e;
+    border: 1px solid #0f766e;
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 .35rem .8rem rgba(15, 118, 110, .22);
+}
+
+.btn-report-filter:hover,
+.btn-report-filter:focus-visible {
+    background: #115e59;
+    border-color: #115e59;
+    color: #fff;
+    box-shadow: 0 0 0 .2rem rgba(20, 184, 166, .25);
+}
+
+.btn-report-print {
+    background: #b45309;
+    border: 1px solid #b45309;
+    color: #fff;
+    font-weight: 600;
+}
+
+.btn-report-print:hover,
+.btn-report-print:focus-visible {
+    background: #92400e;
+    border-color: #92400e;
+    color: #fff;
+    box-shadow: 0 0 0 .2rem rgba(245, 158, 11, .28);
+}
+
 .badge {
     border-radius: var(--rounded-selector, 999px);
     padding: .38rem .62rem;

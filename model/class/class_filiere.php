@@ -6,6 +6,11 @@ final class Filiere extends BaseModel
     protected string $table = 'filiere';
     protected string $primaryKey = 'idFiliere';
 
+    public function activeList(): array
+    {
+        return $this->fetchAll("SELECT idFiliere, noms FROM filiere WHERE statut = 'actif' ORDER BY noms");
+    }
+
     public function paginate(string $search, int $page): array
     {
         $where = "WHERE f.statut <> 'supprime'";

@@ -1,15 +1,28 @@
 <?php
 include __DIR__ . '/rapport_nav.php';
-$printParams = array_merge($_GET, ['module' => 'rapports', 'action' => 'promotions', 'print' => '1']);
+$printParams = [
+    'module' => 'rapports',
+    'action' => 'promotions',
+    'anneeAcademique' => $filters['anneeAcademique'],
+    'idPromotion' => $filters['idPromotion'],
+    'idFiliere' => $filters['idFiliere'],
+    'q' => $filters['q'],
+    'print' => '1',
+];
 ?>
 <?php if ($isPrint): ?><div data-auto-print></div><?php endif; ?>
-<form class="page-card p-3 mb-3 no-print" method="get">
+<form class="page-card p-3 mb-3 no-print report-filter-form" method="get" action="index.php">
     <input type="hidden" name="module" value="rapports">
     <input type="hidden" name="action" value="promotions">
     <div class="row g-3 align-items-end">
         <div class="col-md-3">
-            <label class="form-label">Annee academique</label>
-            <input class="form-control" name="anneeAcademique" value="<?= e($filters['anneeAcademique']) ?>" required>
+            <label class="form-label" for="anneeAcademique">Année académique</label>
+            <select class="form-select" id="anneeAcademique" name="anneeAcademique">
+                <option value="">Toutes</option>
+                <?php foreach (academic_years(2022, $filters['anneeAcademique']) as $academicYear): ?>
+                    <option value="<?= e($academicYear) ?>" <?= $filters['anneeAcademique'] === $academicYear ? 'selected' : '' ?>><?= e($academicYear) ?></option>
+                <?php endforeach; ?>
+            </select>
         </div>
         <div class="col-md-3">
             <label class="form-label">Promotion</label>
@@ -21,22 +34,28 @@ $printParams = array_merge($_GET, ['module' => 'rapports', 'action' => 'promotio
             </select>
         </div>
         <div class="col-md-2">
-            <label class="form-label">Seuil (%)</label>
-            <input class="form-control" type="number" min="0" max="100" step="0.01" name="seuilPaiement" value="<?= e($filters['seuilPaiement']) ?>" required>
+            <label class="form-label">Filière</label>
+            <select class="form-select" name="idFiliere">
+                <option value="">Toutes</option>
+                <?php foreach ($filieres as $filiere): ?>
+                    <option value="<?= e($filiere['idFiliere']) ?>" <?= ((string) $filters['idFiliere'] === (string) $filiere['idFiliere']) ? 'selected' : '' ?>><?= e($filiere['noms']) ?></option>
+                <?php endforeach; ?>
+            </select>
         </div>
         <div class="col-md-2">
             <label class="form-label">Recherche</label>
             <input class="form-control" name="q" value="<?= e($filters['q']) ?>" placeholder="Promotion">
         </div>
-        <div class="col-md-2">
-            <button class="btn btn-primary w-100"><i class="bi bi-funnel"></i> Filtrer</button>
+        <div class="col-md-2 d-grid gap-2">
+            <button class="btn btn-report-filter w-100" type="submit"><i class="bi bi-funnel"></i> Filtrer</button>
+            <a class="btn btn-outline-danger w-100" href="<?= e(url('index.php', ['module' => 'rapports', 'action' => 'promotions'])) ?>"><i class="bi bi-arrow-counterclockwise"></i> Réinitialiser</a>
         </div>
     </div>
 </form>
 
 <div class="print-header">
     <h1>Rapport des promotions</h1>
-    <p>Annee <?= e($filters['anneeAcademique']) ?> / Seuil <?= e($filters['seuilPaiement']) ?>%</p>
+    <p><?= $filters['anneeAcademique'] !== '' ? 'Annee ' . e($filters['anneeAcademique']) : 'Toutes les annees' ?></p>
 </div>
 
 <div class="row g-3 mb-3">
@@ -51,7 +70,7 @@ $printParams = array_merge($_GET, ['module' => 'rapports', 'action' => 'promotio
         <h2 class="h5 mb-0">Synthese par promotion</h2>
         <div class="d-flex gap-2 no-print">
             <input class="form-control form-control-sm" data-table-search="promotion-report-table" placeholder="Recherche dynamique">
-            <button class="btn btn-outline-secondary btn-sm" onclick="window.print()" type="button"><i class="bi bi-printer"></i> Imprimer</button>
+            <button class="btn btn-report-print btn-sm" onclick="window.print()" type="button"><i class="bi bi-printer"></i> Imprimer</button>
             <a class="btn btn-outline-primary btn-sm" target="_blank" href="<?= e(url('index.php', $printParams)) ?>"><i class="bi bi-filetype-pdf"></i> Export PDF</a>
         </div>
     </div>
@@ -78,7 +97,7 @@ $printParams = array_merge($_GET, ['module' => 'rapports', 'action' => 'promotio
         'action' => 'promotions',
         'anneeAcademique' => $filters['anneeAcademique'],
         'idPromotion' => $filters['idPromotion'],
-        'seuilPaiement' => $filters['seuilPaiement'],
+        'idFiliere' => $filters['idFiliere'],
         'q' => $filters['q'],
     ]) ?>
 </div>

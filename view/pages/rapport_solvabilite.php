@@ -3,16 +3,29 @@ include __DIR__ . '/rapport_nav.php';
 $isSolvable = ($status ?? 'solvable') === 'solvable';
 $action = $isSolvable ? 'solvables' : 'insolvables';
 $label = $isSolvable ? 'Solvable' : 'Insolvable';
-$printParams = array_merge($_GET, ['module' => 'rapports', 'action' => $action, 'print' => '1']);
+$printParams = [
+    'module' => 'rapports',
+    'action' => $action,
+    'anneeAcademique' => $filters['anneeAcademique'],
+    'idPromotion' => $filters['idPromotion'],
+    'seuilMontant' => $filters['seuilMontant'],
+    'q' => $filters['q'],
+    'print' => '1',
+];
 ?>
 <?php if ($isPrint): ?><div data-auto-print></div><?php endif; ?>
-<form class="page-card p-3 mb-3 no-print" method="get">
+<form class="page-card p-3 mb-3 no-print report-filter-form" method="get" action="index.php">
     <input type="hidden" name="module" value="rapports">
     <input type="hidden" name="action" value="<?= e($action) ?>">
     <div class="row g-3 align-items-end">
         <div class="col-md-2">
-            <label class="form-label">Annee academique</label>
-            <input class="form-control" name="anneeAcademique" value="<?= e($filters['anneeAcademique']) ?>" required>
+            <label class="form-label" for="anneeAcademique">Année académique</label>
+            <select class="form-select" id="anneeAcademique" name="anneeAcademique">
+                <option value="">Toutes</option>
+                <?php foreach (academic_years(2022, $filters['anneeAcademique']) as $academicYear): ?>
+                    <option value="<?= e($academicYear) ?>" <?= $filters['anneeAcademique'] === $academicYear ? 'selected' : '' ?>><?= e($academicYear) ?></option>
+                <?php endforeach; ?>
+            </select>
         </div>
         <div class="col-md-3">
             <label class="form-label">Promotion</label>
@@ -24,22 +37,23 @@ $printParams = array_merge($_GET, ['module' => 'rapports', 'action' => $action, 
             </select>
         </div>
         <div class="col-md-2">
-            <label class="form-label">Seuil (%)</label>
-            <input class="form-control" type="number" min="0" max="100" step="0.01" name="seuilPaiement" value="<?= e($filters['seuilPaiement']) ?>" required>
+            <label class="form-label" for="seuilMontant">Seuil du solde (USD)</label>
+            <input class="form-control" id="seuilMontant" type="number" min="0" step="0.01" inputmode="decimal" name="seuilMontant" value="<?= e($filters['seuilMontant']) ?>" placeholder="0.00" data-nonnegative-decimal>
         </div>
         <div class="col-md-3">
             <label class="form-label">Recherche</label>
             <input class="form-control" name="q" value="<?= e($filters['q']) ?>" placeholder="Matricule, nom, promotion">
         </div>
-        <div class="col-md-2">
-            <button class="btn btn-primary w-100"><i class="bi bi-funnel"></i> Filtrer</button>
+        <div class="col-md-2 d-grid gap-2">
+            <button class="btn btn-report-filter w-100" type="submit"><i class="bi bi-funnel"></i> Filtrer</button>
+            <a class="btn btn-outline-danger w-100" href="<?= e(url('index.php', ['module' => 'rapports', 'action' => $action])) ?>"><i class="bi bi-arrow-counterclockwise"></i> Réinitialiser</a>
         </div>
     </div>
 </form>
 
 <div class="print-header">
     <h1>Rapport des etudiants <?= e(strtolower($label)) ?>s</h1>
-    <p>Annee <?= e($filters['anneeAcademique']) ?> / Seuil <?= e($filters['seuilPaiement']) ?>%</p>
+    <p><?= $filters['anneeAcademique'] !== '' ? 'Annee ' . e($filters['anneeAcademique']) : 'Toutes les annees' ?><?= $filters['seuilMontant'] !== '' ? ' / Seuil du solde ' . e(amount_with_devise($filters['seuilMontant'], 'USD')) : '' ?></p>
 </div>
 
 <div class="row g-3 mb-3">
@@ -54,7 +68,7 @@ $printParams = array_merge($_GET, ['module' => 'rapports', 'action' => $action, 
         <h2 class="h5 mb-0">Etudiants <?= e(strtolower($label)) ?>s</h2>
         <div class="d-flex gap-2 no-print">
             <input class="form-control form-control-sm" data-table-search="solvency-table" placeholder="Recherche dynamique">
-            <button class="btn btn-outline-secondary btn-sm" onclick="window.print()" type="button"><i class="bi bi-printer"></i> Imprimer</button>
+            <button class="btn btn-report-print btn-sm" onclick="window.print()" type="button"><i class="bi bi-printer"></i> Imprimer</button>
             <a class="btn btn-outline-primary btn-sm" target="_blank" href="<?= e(url('index.php', $printParams)) ?>"><i class="bi bi-filetype-pdf"></i> Export PDF</a>
         </div>
     </div>
@@ -81,7 +95,7 @@ $printParams = array_merge($_GET, ['module' => 'rapports', 'action' => $action, 
         'action' => $action,
         'anneeAcademique' => $filters['anneeAcademique'],
         'idPromotion' => $filters['idPromotion'],
-        'seuilPaiement' => $filters['seuilPaiement'],
+        'seuilMontant' => $filters['seuilMontant'],
         'q' => $filters['q'],
     ]) ?>
 </div>
